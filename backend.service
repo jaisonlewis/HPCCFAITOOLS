@@ -1,0 +1,17 @@
+[Unit]
+Description=HPCCF Skill Tree Backend
+After=network.target docker.service
+Wants=docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/jaison/Documents/HPCCF/stupdater/server
+ExecStart=/usr/bin/node src/index.js
+Restart=on-failure
+RestartSec=5
+Environment=NODE_ENV=development
+Environment=PORT=3006
+EnvironmentFile=/home/jaison/Documents/HPCCF/stupdater/.env.local
+
+[Install]
+WantedBy=multi-user.target

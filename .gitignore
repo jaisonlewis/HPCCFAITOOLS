@@ -1,0 +1,39 @@
+node_modules/
+dist/
+.env
+.env.local
+*.zip
+*.log
+.DS_Store
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Course data files (too large for git)
+hpc-courses.json
+*.toml
+
+# Temporary files
+*.tmp
+*.cache
+.qwen/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Build files
+client/dist/
+client/.vite/
+
+# Logs
+logs/
+*.pid
+
+# Cache files
+.cache/
+repos/
