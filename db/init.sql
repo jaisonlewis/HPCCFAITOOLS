@@ -1,5 +1,5 @@
--- Enable pgvector extension
-CREATE EXTENSION IF NOT EXISTS vector;
+-- Enable pgvector extension (skip if not available)
+-- CREATE EXTENSION IF NOT EXISTS vector;
 
 -- User profiles table (NO per-user AI settings)
 CREATE TABLE IF NOT EXISTS users (
@@ -27,19 +27,19 @@ CREATE TABLE IF NOT EXISTS app_settings (
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Skill embeddings table for RAG
+-- Skill embeddings table for RAG (without vector type for now)
 CREATE TABLE IF NOT EXISTS skill_embeddings (
-  coordinate     TEXT PRIMARY KEY,
-  name           TEXT NOT NULL,
-  branch         TEXT NOT NULL,
-  is_leaf        BOOLEAN NOT NULL,
-  parent_coord   TEXT,
-  doc_text       TEXT NOT NULL,
-  embedding      vector(4096),
-  content_hash   TEXT NOT NULL,
-  indexed_at     TIMESTAMP NOT NULL,
-  embedding_model TEXT NOT NULL
-);
+   coordinate     TEXT PRIMARY KEY,
+   name           TEXT NOT NULL,
+   branch         TEXT NOT NULL,
+   is_leaf        BOOLEAN NOT NULL,
+   parent_coord   TEXT,
+   doc_text       TEXT NOT NULL,
+   embedding      TEXT, -- Store embedding as text/JSON instead of vector type
+   content_hash   TEXT NOT NULL,
+   indexed_at     TIMESTAMP NOT NULL,
+   embedding_model TEXT NOT NULL
+ );
 
 -- Note: HNSW/IVFFLAT indexes max out at 2000 dimensions.
 -- For 4096-dim models (e5-mistral-7b-instruct), keyword search is used.

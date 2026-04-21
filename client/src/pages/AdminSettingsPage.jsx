@@ -8,7 +8,8 @@ function AdminSettingsPage() {
     endpoint: 'https://chat-ai.academiccloud.de/v1',
     model: 'llama-3.3-70b-instruct',
     embeddingModel: 'e5-mistral-7b-instruct',
-    apiKey: ''
+    apiKey: '',
+    has_api_key: false
   });
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -32,7 +33,8 @@ function AdminSettingsPage() {
         endpoint: data.ai_endpoint || 'https://chat-ai.academiccloud.de/v1',
         model: data.ai_model || 'llama-3.3-70b-instruct',
         embeddingModel: data.ai_embedding_model || 'e5-mistral-7b-instruct',
-        apiKey: '' // never return key
+        apiKey: '', // never return key
+        has_api_key: data.has_api_key || false
       }));
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to load settings';
@@ -59,7 +61,11 @@ function AdminSettingsPage() {
       }
       await api.updateAiSettings(updateData);
       setSuccess('AI settings saved successfully');
-      setAiSettings(prev => ({ ...prev, apiKey: '' }));
+      setAiSettings(prev => ({ 
+        ...prev, 
+        apiKey: '', 
+        has_api_key: true // Key was just saved or updated
+      }));
     } catch (err) {
       const msg = err.response?.data?.error || 'Failed to save';
       handleError('AdminSettings', err, { context: 'save settings' });

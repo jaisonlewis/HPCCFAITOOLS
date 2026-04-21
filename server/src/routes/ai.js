@@ -533,7 +533,13 @@ router.post('/analyse-course', requireAuth, async (req, res) => {
     debug('ai', `Course analysis with ${skills.length} skills in tree`);
 
     // Step 1: Matching pass
-    const matchingPrompt = `Given the following HPC skill tree, identify which skills are covered by this course content. Return a JSON list of: {coordinate, name, confidence ("high"|"medium"|"low"), evidence} where evidence is a short quote from the course that justifies the match.
+    const matchingPrompt = `Given the following HPC skill tree, identify which HPC technical skills are covered by this course content. Return a JSON list of: {coordinate, name, confidence ("high"|"medium"|"low"), evidence} where evidence is a short quote from the course that justifies the match.
+
+IMPORTANT:
+- Focus on HPC technical skills (parallel computing, GPU programming, distributed systems, cluster management, performance optimization, HPC software, etc.)
+- Ignore mentions of certificates, credentials, administration, logistics, or institutional information
+- Only include skills where the course actually teaches or explains the technical concept
+- Use "high" confidence for core topics, "medium" for peripheral mentions
 
 SKILL TREE:
 ${skillTreeContext}
@@ -558,7 +564,13 @@ Return ONLY a JSON array. No explanation, no markdown.`;
     debug('ai', `Matching pass: ${matchedSkills.length} skills found`);
 
     // Step 2: Gap analysis
-    const gapPrompt = `Given the following HPC skill tree and course content, identify topics in the course that are NOT covered by any existing skill. For each gap, propose: {proposed_name, suggested_parent_coordinate, rationale}.
+    const gapPrompt = `Given the following HPC skill tree and course content, identify HPC-technical topics in the course that are NOT covered by any existing skill. For each gap, propose: {proposed_name, suggested_parent_coordinate, rationale}.
+
+IMPORTANT CONSTRAINTS:
+- ONLY propose gaps for HPC technical skills (parallel computing, GPU programming, distributed systems, cluster management, performance optimization, HPC software, etc.)
+- REJECT topics like: certificates, administration, logistics, prerequisites, learning outcomes, course credentials, enrollment, scheduling, or institutional policies
+- Focus on technical HPC computing concepts (e.g., MPI, CUDA, OpenMP, containers, job scheduling, performance tuning, parallel algorithms)
+- If no HPC technical gaps exist, return an empty array
 
 SKILL TREE:
 ${skillTreeContext}
@@ -580,11 +592,32 @@ Return ONLY a JSON array. No explanation, no markdown.`;
       gaps = [];
     }
 
-    debug('ai', `Gap analysis: ${gaps.length} gaps identified`);
+    // Filter out non-technical gaps as safety measure
+    const nonTechnicalKeywords = [
+      'certificate', 'certification', 'credential', 'diploma', 'administration',
+      'enrollment', 'registration', 'logistics', 'scheduling', 'prerequisite',
+      'learning outcome', 'assessment', 'evaluation', 'grade', 'course credit',
+      'academic', 'institution', 'institutional', 'policy', 'admin'
+    ];
+
+    const filteredGaps = gaps.filter(gap => {
+      const name = gap.proposed_name?.toLowerCase() || '';
+      const rationale = gap.rationale?.toLowerCase() || '';
+      const combinedText = name + ' ' + rationale;
+      
+      // Reject if contains non-technical keywords
+      const hasNonTechnical = nonTechnicalKeywords.some(keyword => 
+        combinedText.includes(keyword)
+      );
+      
+      return !hasNonTechnical;
+    });
+
+    debug('ai', `Gap analysis: ${filteredGaps.length} HPC technical gaps identified (filtered ${gaps.length - filteredGaps.length} non-technical)`);
 
     res.json({
       matchedSkills,
-      gaps,
+      gaps: filteredGaps,
       rawMatching: matchingResult,
       rawGapAnalysis: gapResult
     });

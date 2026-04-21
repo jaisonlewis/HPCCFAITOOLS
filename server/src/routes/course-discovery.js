@@ -63,31 +63,35 @@ function extractSkillsFromDescription(courseTitle, courseDescription) {
   const matchedSkills = [];
 
   skillTree.forEach(skill => {
-    const skillName = skill.name.toLowerCase();
-    const skillCoordinate = skill.coordinate.toLowerCase();
-    const skillKeywords = skillName.split(' ').filter(w => w.length > 3);
+    // Handle different data structures
+    const skillName = typeof skill.name === 'string' ? skill.name : (skill.name?.toString() || '');
+    const skillCoordinate = typeof skill.coordinate === 'string' ? skill.coordinate : (skill.coordinate?.toString() || '');
+    
+    const skillNameLower = skillName.toLowerCase();
+    const skillCoordinateLower = skillCoordinate.toLowerCase();
+    const skillKeywords = skillNameLower.split(' ').filter(w => w.length > 3);
 
     // Check for skill name or keyword matches
     let matchCount = 0;
     let bestMatch = '';
 
     skillKeywords.forEach(keyword => {
-      if (courseText.includes(keyword.toLowerCase())) {
+      if (courseText.includes(keyword)) {
         matchCount++;
         bestMatch = keyword;
       }
     });
 
     // Also check for coordinate matches
-    if (courseText.includes(skillCoordinate)) {
+    if (courseText.includes(skillCoordinateLower)) {
       matchCount += 2;
-      bestMatch = skillCoordinate;
+      bestMatch = skillCoordinateLower;
     }
 
     if (matchCount > 0) {
       matchedSkills.push({
-        coordinate: skill.coordinate,
-        name: skill.name,
+        coordinate: skillCoordinate,
+        name: skillName,
         confidence: matchCount >= 2 ? 'high' : 'medium',
         evidence: bestMatch
       });
@@ -182,8 +186,8 @@ function loadFromTOML(tomlPath) {
     
     if (!coursesSection || !currentCourse) continue;
     
-    if (line === '"""') {
-      if (currentCourse && line === '"""') {
+    if (line === 'description = """') {
+      if (currentCourse) {
         let desc = '';
         let j = i + 1;
         while (j < lines.length && lines[j].trim() !== '"""') {
@@ -365,7 +369,18 @@ router.post('/search', requireAuth, async (req, res) => {
 
       // HPCCF skills match boost (from extracted skills)
       if (courseWithSkills.hpccfSkills && courseWithSkills.hpccfSkills.length > 0) {
-        const skillStrings = courseWithSkills.hpccfSkills.map(s => s.toLowerCase());
+        const skillStrings = courseWithSkills.hpccfSkills.map(s => {
+          // Handle both string skills and object skills with name/coordinate properties
+          let skillString = '';
+          if (typeof s === 'string') {
+            skillString = s;
+          } else if (s && typeof s === 'object') {
+            const skillName = typeof s.name === 'string' ? s.name : (s.name?.toString() || '');
+            const skillCoordinate = typeof s.coordinate === 'string' ? s.coordinate : (s.coordinate?.toString() || '');
+            skillString = skillName + ' ' + skillCoordinate;
+          }
+          return skillString.toLowerCase();
+        });
         searchTerms.forEach(term => {
           if (skillStrings.some(skill => skill.includes(term))) {
             score += 1.5;
